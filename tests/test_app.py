@@ -2,6 +2,7 @@
 
 import httpx
 
+from src.agents.concierge import trip_text
 from tests import mock_groq
 
 TWO_STOPS = "6 day trip to Rome and Florence from New York for two, budget 9000"
@@ -84,6 +85,28 @@ async def test_rate_limited_planner_falls_back_to_the_other_model(plan_trip):
     assert trip["plan"]
     planning = [c["model"] for c in mock_groq.calls if "DraftPlan" in str(c.get("response_format"))]
     assert planning == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+
+
+async def test_other_model_takes_over_when_the_small_one_is_out_of_quota(plan_trip):
+    mock_groq.failures.update({"Intake": [mock_groq.DAILY], "chat": [mock_groq.DAILY]})
+    trip = await plan_trip("4 days in Rome")
+    assert trip["plan"] and trip["error"] is None
+    answer = await plan_trip("What will the weather be like?", trip_id=trip["id"])
+    assert answer["error"] is None and answer["messages"][-1]["role"] == "assistant"
+
+
+async def test_a_spent_daily_quota_is_explained_at_once(plan_trip):
+    mock_groq.failures["Intake"] = [mock_groq.DAILY] * 2
+    trip = await plan_trip("4 days in Rome")
+    assert trip["error"]["code"] == "daily_limit"
+    assert "your own free Groq key" in trip["error"]["message"]
+
+
+async def test_waits_for_the_model_that_frees_up_first(plan_trip):
+    mock_groq.failures["DraftPlan"] = [429, mock_groq.DAILY]
+    assert (await plan_trip("4 days in Rome"))["plan"]
+    mock_groq.failures["DraftPlan"] = [mock_groq.DAILY, 429]
+    assert (await plan_trip("4 days in Rome"))["plan"]
 
 
 async def test_a_plan_with_missing_days_is_never_accepted(plan_trip):
@@ -220,3 +243,16 @@ async def test_review_fixes_do_not_replace_the_reply(plan_trip, monkeypatch):
     trip = await plan_trip("4 days in Rome")
     assert trip["plan"]["days"][0]["theme"] == "Something different"  # the fix was applied
     assert trip["messages"][-1]["text"] == "Your plan is ready."
+
+
+async def test_intake_sees_numbered_days_when_revising(plan_trip):
+    trip = await plan_trip(TWO_STOPS)
+    mock_groq.calls.clear()
+    await plan_trip("Swap something on day 1", trip_id=trip["id"])
+    assert "Day 6 (the last day): " in str(mock_groq.calls[0]["messages"])
+
+
+async def test_concierge_is_told_how_cold_each_city_gets(plan_trip):
+    trip = await plan_trip(TWO_STOPS)
+    text = trip_text(trip["plan"])
+    assert "Late evenings in Rome: about" in text and "Late evenings in Florence: about" in text

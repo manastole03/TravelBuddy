@@ -97,7 +97,8 @@ async def client(world, monkeypatch):
         )  # fmt: skip
 
     monkeypatch.setattr(llm, "_model", model)
-    monkeypatch.setattr(llm, "_retry_after", lambda error: 0)
+    waits = llm.retry_after
+    monkeypatch.setattr(llm, "retry_after", lambda e: w if (w := waits(e)) > llm.LONGEST_WAIT else 0)
     mock_groq.failures.clear()
     mock_groq.calls.clear()
     app = app_module.create_app()

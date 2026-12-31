@@ -237,7 +237,8 @@ async def _edit(
             f"<current_plan>\n{_draft_text(draft)}\n</current_plan>",
             "Edit the current plan. Return only the days that change, each one complete, "
             "including the items you keep."
-            + (f" Change nothing except day {', '.join(map(str, scope))}." if scope else ""),
+            + (f" Change nothing except day {', '.join(map(str, scope))}, and mention only that in your "
+               "reply: other edits are discarded." if scope else ""),
             _problems(state, redo),
             f"The traveller's words: {state['message']}",
         ],

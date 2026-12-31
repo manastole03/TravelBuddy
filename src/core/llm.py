@@ -57,6 +57,12 @@ def explain(error: Exception) -> AgentError:
         return error
     if isinstance(error, groq.AuthenticationError):
         return AgentError("Groq rejected the API key. Check it in Settings.", "bad_key", False)
+    if isinstance(error, groq.RateLimitError) and retry_after(error) > LONGEST_WAIT:
+        return AgentError(
+            "Today's free AI quota is used up. To carry on now, add your own free Groq key in "
+            "Settings. Otherwise, try again later.",
+            "daily_limit",
+        )
     if isinstance(error, groq.RateLimitError):
         return AgentError(
             "Groq's rate limit was reached. Wait a minute, then retry to continue "
@@ -99,14 +105,11 @@ async def structured[T: BaseModel](
     """
     Ask for output matching `schema`.
 
-    The planner model is tried first. Groq counts limits per model, so when it
-    is busy the fast model usually still has room. If that fails too, wait for
-    the quota to refill and go back to the planner model. An answer that is not
-    `complete` counts as a failure too: a busy model sometimes stops early.
+    Groq counts limits per model, by the minute and by the day, so when one model is
+    busy the other usually has room. If both fail, wait for whichever frees up first.
+    An answer that is not `complete` counts as a failure too: models sometimes stop early.
     """
     max_tokens = fit_output(messages, schema, max_tokens)
-    if tier == "fast":
-        return await _structured(schema, messages, chat_model("fast", api_key, max_tokens))
 
     async def ask(tier: Tier, retries: int, strict_only: bool = False) -> tuple[T, dict[str, int]]:
         model = chat_model(tier, api_key, max_tokens, retries)
@@ -115,27 +118,38 @@ async def structured[T: BaseModel](
             raise Incomplete("The AI left out part of the plan. Retry to continue.", "incomplete")
         return result, usage
 
+    other: Tier = "planner" if tier == "fast" else "fast"
     try:
-        return await ask("planner", 0)
-    except (*_BUSY, Incomplete) as error:
-        log.warning("Planner model didn't deliver (%s), trying the fast model", type(error).__name__)
-        pause = _retry_after(error)
+        return await ask(tier, 0)
+    except (*BUSY, Incomplete) as error:
+        log.warning("%s model didn't deliver (%s), trying the other", tier, type(error).__name__)
+        pause = retry_after(error)
     try:
-        return await ask("fast", 0, strict_only=True)
-    except (*_BUSY, AgentError) as error:
-        log.warning("Fast model couldn't do it either (%s), waiting %ss", type(error).__name__, pause)
+        return await ask(other, 0, strict_only=True)
+    except (*BUSY, AgentError) as error:
+        second = retry_after(error)
+        log.warning(
+            "%s model couldn't do it either (%s); waits are %.0fs and %.0fs",
+            other, type(error).__name__, pause, second,
+        )  # fmt: skip
+        # Go back to the model meant for the job, unless the other is free much sooner.
+        if second < pause and (isinstance(error, BUSY) or pause > LONGEST_WAIT):
+            tier, pause = other, second
+        if pause > LONGEST_WAIT:
+            raise
     on_wait("Waiting for Groq's per-minute limit to reset")
     await asyncio.sleep(pause)
-    return await ask("planner", 4)
+    return await ask(tier, 4)
 
 
-_BUSY = (groq.RateLimitError, groq.APIConnectionError, groq.InternalServerError)
+BUSY = (groq.RateLimitError, groq.APIConnectionError, groq.InternalServerError)
+LONGEST_WAIT = 90  # seconds; a per-minute limit clears within this, a daily one doesn't
 
 
-def _retry_after(error: Exception) -> float:
+def retry_after(error: Exception) -> float:
     headers = error.response.headers if isinstance(error, groq.APIStatusError) else {}
     try:
-        return min(float(headers.get("retry-after", 2)) + 0.5, 65)
+        return float(headers.get("retry-after", 2)) + 0.5
     except ValueError:
         return 30
 

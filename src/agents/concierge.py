@@ -12,7 +12,7 @@ from langgraph.runtime import Runtime
 
 from src.agents.prompts import CONCIERGE
 from src.agents.state import Context, TripState, report_usage, step
-from src.core.llm import AgentError, chat_model, usage_of
+from src.core.llm import BUSY, AgentError, Tier, chat_model, usage_of
 from src.services import toolbox
 
 log = logging.getLogger(__name__)
@@ -31,6 +31,11 @@ def trip_text(plan: dict | None) -> str:
         "Stays: " + ", ".join(s["name"] for s in plan["stays"]),
         f"Flights: {json.dumps(plan['flights'])}",
     ]
+    # Worked out here because small models quote the daytime high when asked about evenings.
+    for stop in plan["stops"]:
+        lows = [d["weather"]["lo"] for d in plan["days"] if d["stop"] == stop["stop"] and d["weather"]]
+        if lows:
+            lines.append(f"Late evenings in {stop['city']}: about {min(lows)} to {max(lows)}C")
     for day in plan["days"]:
         w = day["weather"]
         sky = f" (low {w['lo']}C, high {w['hi']}C, rain {w['rain_mm']}mm)" if w else ""
@@ -75,7 +80,6 @@ TOOL_LABELS = {
 async def concierge(state: TripState, runtime: Runtime[Context]) -> dict:
     ctx = runtime.context
     tools = _tools(ctx, date.fromisoformat(state["today"]))
-    model = chat_model("fast", ctx.groq_api_key, 2000)
     messages = [SystemMessage(CONCIERGE.format(today=state["today"], trip=trip_text(state.get("plan"))))]
     for turn in state["history"][-7:-1]:
         kind = HumanMessage if turn["role"] == "user" else AIMessage
@@ -93,25 +97,32 @@ async def concierge(state: TripState, runtime: Runtime[Context]) -> dict:
         return ToolMessage(content[:5000], tool_call_id=call["id"])
 
     text = ""
+    tier: Tier = "fast"
     for round_number in range(MAX_TOOL_ROUNDS + 1):
         # The last round has no tools, so the loop always ends in an answer.
         last = round_number == MAX_TOOL_ROUNDS
-        reply = None
-        try:
-            async for chunk in (model if last else model.bind_tools(list(tools.values()))).astream(messages):
-                if chunk.text:
-                    runtime.stream_writer({"type": "token", "text": chunk.text})
-                reply = chunk if reply is None else reply + chunk
-        except groq.BadRequestError as error:
-            if last or reply is not None:
-                raise
-            # Small models sometimes emit a malformed tool call; answer without tools instead.
-            log.warning("Tool calling failed, answering directly: %s", str(error)[:200])
-            reply = None
-            async for chunk in model.astream(messages):
-                if chunk.text:
-                    runtime.stream_writer({"type": "token", "text": chunk.text})
-                reply = chunk if reply is None else reply + chunk
+        reply, use_tools = None, not last
+        while reply is None:
+            model = chat_model(tier, ctx.groq_api_key, 2000, 0 if tier == "fast" else 4)
+            try:
+                async for chunk in (
+                    model.bind_tools(list(tools.values())) if use_tools else model
+                ).astream(messages):
+                    if chunk.text:
+                        runtime.stream_writer({"type": "token", "text": chunk.text})
+                    reply = chunk if reply is None else reply + chunk
+                break
+            except BUSY as error:
+                if reply is not None or tier == "planner":
+                    raise
+                log.warning("Fast model is busy (%s), answering with the planner", type(error).__name__)
+                tier = "planner"
+            except groq.BadRequestError as error:
+                if reply is not None or not use_tools:
+                    raise
+                # Small models sometimes emit a malformed tool call; answer without tools instead.
+                log.warning("Tool calling failed, answering directly: %s", str(error)[:200])
+                use_tools = False
         if reply is None:
             break
         report_usage(runtime, usage_of(reply))

@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 app = FastAPI()
 CITIES = {"rome": "IT", "florence": "IT", "lisbon": "PT", "kyoto": "JP", "paris": "FR"}
 # Tests set these to inject failures: {"DraftPlan": [429, ...]}. SHORT leaves days out.
-SHORT = 0
+SHORT, DAILY = 0, 4290  # DAILY is a 429 that only clears hours later
 failures: dict[str, list[int]] = {}
 calls: list[dict] = []
 
@@ -137,7 +137,8 @@ def completion(message: dict, model: str) -> dict:
 
 
 def error(status: int, text: str) -> JSONResponse:
-    return JSONResponse({"error": {"message": text}}, status, {"Retry-After": "0"})
+    wait = "864" if status == DAILY else "0"
+    return JSONResponse({"error": {"message": text}}, 429 if status == DAILY else status, {"Retry-After": wait})
 
 
 @app.get("/openai/v1/models")
@@ -173,6 +174,8 @@ async def chat(request: Request):
             made = {k: made[k] for k in ("days", "stays", "costs")}
         return completion({"content": json.dumps(made)}, body["model"])
 
+    if failures.get("chat"):
+        return error(failures["chat"].pop(0), "injected failure")
     asked = body["messages"][-1]
     wants_tool = asked["role"] == "user" and "weather" in asked["content"].lower() and body.get("tools")
 

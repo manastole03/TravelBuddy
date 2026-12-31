@@ -40,8 +40,8 @@ class Intake(Strict):
     reply: str | None = Field(description="Only for clarify: the one question to ask")
     brief: TripBrief | None = Field(description="Required for plan and revise, else null")
     change_days: list[int] = Field(
-        description="Only for revise: the day numbers the request is about. The last day's number is "
-        "the trip length. Empty if it concerns the whole trip, its hotels or its budget."
+        description="Only for revise: the numbers of the days the request is about, from the list of days. "
+        "Empty if it concerns the whole trip, its hotels or its budget."
     )
 
 

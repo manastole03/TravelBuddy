@@ -70,6 +70,20 @@ def tidy_brief(brief: dict, today: date, max_days: int) -> dict:
     }
 
 
+def day_list(plan: dict | None) -> str:
+    """Number the days for the model. Left to count across cities, it mixes up which day is last."""
+    if not plan:
+        return ""
+    cities = {s["stop"]: s["city"] for s in plan["stops"]}
+    lines = [
+        f"Day {d['day']}: {date.fromisoformat(d['date']):%A %d %B}, {cities[d['stop']]}, "
+        + "; ".join(i["title"] for i in d["items"])
+        for d in plan["days"]
+    ]
+    lines[-1] = lines[-1].replace(":", " (the last day):", 1)
+    return "\n\nDays of the current trip:\n" + "\n".join(lines)
+
+
 async def intake(state: TripState, runtime: Runtime[Context]) -> dict:
     today = date.fromisoformat(state["today"])
     max_days = get_settings().max_trip_days
@@ -80,7 +94,7 @@ async def intake(state: TripState, runtime: Runtime[Context]) -> dict:
             [
                 SystemMessage(INTAKE.format(today=today.strftime("%A %d %B %Y"), max_days=max_days)),
                 HumanMessage(
-                    f"Current brief: {current}\n\nConversation so far:\n"
+                    f"Current brief: {current}{day_list(state.get('plan'))}\n\nConversation so far:\n"
                     f"{history_text(state.get('history', []))}\n\nNew message:\n{state['message']}"
                 ),
             ],
