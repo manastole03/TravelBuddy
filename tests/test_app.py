@@ -1,0 +1,164 @@
+"""End to end through HTTP, the graph and the real Groq client."""
+
+import httpx
+
+from tests import mock_groq
+
+TWO_STOPS = "6 day trip to Rome and Florence from New York for two, budget 9000"
+
+
+async def test_plans_a_trip_from_real_places(plan_trip):
+    trip = await plan_trip(TWO_STOPS)
+    plan = trip["plan"]
+    assert trip["error"] is None
+    assert [s["city"] for s in plan["stops"]] == ["Rome", "Florence"]
+    assert [d["stop"] for d in plan["days"]] == [1, 1, 1, 2, 2, 2]
+    assert all(i["place"] for d in plan["days"] for i in d["items"] if i["kind"] != "travel")
+    assert plan["flights"]["to"]["iata"] == "FCO"
+    assert all(c["ok"] for c in plan["checks"]), plan["checks"]
+    assert "Opus Dei" not in str(plan)
+    assert plan["budget"]["total"] == sum(x["amount"] for x in plan["budget"]["lines"])
+
+
+async def test_long_trips_are_written_in_parts_without_repeats(plan_trip):
+    trip = await plan_trip("12 day trip to Rome and Florence")
+    plan = trip["plan"]
+    assert [d["stop"] for d in plan["days"]] == [1] * 6 + [2] * 6
+    parts = [c for c in mock_groq.calls if "DraftP" in str(c.get("response_format"))]
+    assert len(parts) == 4
+    assert next(c for c in plan["checks"] if c["name"] == "No repeats")["ok"]
+
+
+async def test_long_trip_resumes_at_the_part_that_failed(plan_trip):
+    mock_groq.failures["DraftPart"] = [429] * 3
+    trip = await plan_trip("12 day trip to Rome and Florence")
+    assert trip["error"]["code"] == "rate_limited" and trip["resumable"]
+    mock_groq.calls.clear()
+    resumed = await plan_trip(resume=True, trip_id=trip["id"])
+    assert len(resumed["plan"]["days"]) == 12
+    assert "DraftPlan" not in str([c.get("response_format") for c in mock_groq.calls])
+
+
+async def test_revision_changes_only_what_was_asked(plan_trip, world):
+    first = await plan_trip(TWO_STOPS)
+    world.requests.clear()
+    second = await plan_trip("Swap something on day 1", trip_id=first["id"])
+    before, after = first["plan"]["days"], second["plan"]["days"]
+    assert before[0] != after[0]
+    assert before[1:] == after[1:]
+    assert second["steps"]["weather"]["detail"].startswith("Unchanged")
+    assert not [r for r in world.requests if "geocoding" not in r.url.host]
+    assert [m["role"] for m in second["messages"]] == ["user", "assistant"] * 2
+
+
+async def test_question_streams_an_answer_using_a_tool(plan_trip):
+    trip = await plan_trip("4 days in Rome")
+    answer = await plan_trip("What will the weather be like?", trip_id=trip["id"])
+    assert "".join(e["text"] for e in answer["events"] if e["type"] == "token").strip()
+    assert answer["steps"]["tool0-0"]["status"] == "done"
+    assert answer["plan"] == trip["plan"]
+
+
+async def test_asks_when_there_is_no_destination(plan_trip):
+    trip = await plan_trip("I need a holiday")
+    assert trip["plan"] is None
+    assert trip["messages"][-1] == {"role": "assistant", "text": "Which country appeals to you?"}
+
+
+async def test_unknown_city_is_questioned_not_invented(plan_trip):
+    trip = await plan_trip("4 days in Atlantis")
+    assert trip["plan"] is None
+    assert "couldn't find" in trip["messages"][-1]["text"]
+
+
+async def test_one_dead_source_does_not_sink_the_trip(plan_trip, world):
+    world.down = {"archive-api.open-meteo.com", "api.open-meteo.com"}
+    trip = await plan_trip("4 days in Rome")
+    assert trip["plan"]["gaps"] == ["weather"]
+    assert len(trip["plan"]["days"]) == 4
+
+
+async def test_rate_limited_planner_falls_back_to_the_other_model(plan_trip):
+    mock_groq.failures["DraftPlan"] = [429]
+    trip = await plan_trip("4 days in Rome")
+    assert trip["plan"]
+    planning = [c["model"] for c in mock_groq.calls if "DraftPlan" in str(c.get("response_format"))]
+    assert planning == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+
+
+async def test_failed_run_resumes_without_repeating_work(plan_trip, world):
+    mock_groq.failures["DraftPlan"] = [429] * 3
+    trip = await plan_trip("4 days in Rome")
+    assert trip["error"]["code"] == "rate_limited"
+    assert trip["resumable"] and trip["plan"] is None
+    world.requests.clear()
+    resumed = await plan_trip(resume=True, trip_id=trip["id"])
+    assert resumed["plan"] and not resumed["resumable"]
+    assert "intake" not in resumed["steps"] and not world.requests
+
+
+async def test_unusable_json_falls_back_to_plain_json(plan_trip):
+    mock_groq.failures["DraftPlan"] = [400]
+    assert (await plan_trip("4 days in Rome"))["plan"]
+
+
+async def test_trips_are_private_to_the_browser(client, plan_trip):
+    trip = await plan_trip("4 days in Rome")
+    assert [t["id"] for t in (await client.get("/api/trips")).json()] == [trip["id"]]
+    async with httpx.AsyncClient(transport=client._transport, base_url="http://test") as stranger:
+        assert (await stranger.get("/api/trips")).json() == []
+        assert (await stranger.get(f"/api/trips/{trip['id']}")).status_code == 404
+        assert (await stranger.delete(f"/api/trips/{trip['id']}")).status_code == 404
+        body = {"message": "hi", "trip_id": trip["id"]}
+        assert (await stranger.post("/api/runs", json=body)).status_code == 404
+
+
+async def test_share_link_hides_the_conversation_and_can_be_revoked(client, plan_trip):
+    trip = await plan_trip("4 days in Rome")
+    url = f"/api/trips/{trip['id']}/share"
+    token = (await client.put(url, json={"shared": True})).json()["share_token"]
+    shared = await client.get(f"/api/shared/{token}")
+    assert set(shared.json()) == {"title", "plan"}
+    assert (await client.get(f"/api/shared/{token}/calendar.ics")).status_code == 200
+    await client.put(url, json={"shared": False})
+    assert (await client.get(f"/api/shared/{token}")).status_code == 404
+
+
+async def test_calendar_uses_the_destination_time_zone(client, plan_trip):
+    trip = await plan_trip("4 days in Lisbon")
+    ics = (await client.get(f"/api/trips/{trip['id']}/calendar.ics")).text
+    assert ics.count("BEGIN:VEVENT") == sum(len(d["items"]) for d in trip["plan"]["days"])
+    assert all(len(line.encode()) <= 75 for line in ics.split("\r\n"))
+
+
+async def test_delete_removes_the_trip(client, plan_trip):
+    trip = await plan_trip("4 days in Rome")
+    assert (await client.delete(f"/api/trips/{trip['id']}")).status_code == 204
+    assert (await client.get(f"/api/trips/{trip['id']}")).status_code == 404
+
+
+async def test_rejects_bad_input(client):
+    assert (await client.post("/api/runs", json={"message": "  "})).status_code == 422
+    assert (await client.post("/api/runs", json={"message": "x" * 3000})).status_code == 422
+    assert (await client.post("/api/runs", json={"resume": True})).status_code == 422
+
+
+async def test_rate_limit(client, monkeypatch):
+    from src.core.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "runs_per_window", 2)
+    codes = [(await client.post("/api/runs", json={"message": "I need a holiday"})).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+
+
+async def test_never_returns_the_key_and_sets_security_headers(client):
+    reply = await client.get("/api/config")
+    assert "test-key" not in reply.text
+    assert "httponly" in reply.headers["set-cookie"].lower()
+    assert "default-src 'self'" in reply.headers["content-security-policy"]
+
+
+async def test_groq_key_is_not_written_to_checkpoints(client, plan_trip):
+    await plan_trip("4 days in Rome")
+    stored = str(client.app.state.checkpointer.storage) + str(client.app.state.checkpointer.blobs)
+    assert "test-key" not in stored

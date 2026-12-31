@@ -1,0 +1,796 @@
+{
+ "title": "Relaxed Food & Renaissance Art Tour: Rome & Florence",
+ "overview": "Five days of iconic art, tasty bites and leisurely strolls. Two nights in central Rome, two nights in Florence, with a comfortable mid\u2011range hotel each stop. Day\u202f1\u20113 explore Rome\u2019s ancient sites and culinary gems; Day\u202f4\u20115 enjoy Florence\u2019s Renaissance masterpieces and Tuscan flavors, with a short train ride between the cities.",
+ "brief": {
+  "stops": [
+   {
+    "city": "Rome",
+    "country_code": "IT",
+    "days": 3
+   },
+   {
+    "city": "Florence",
+    "country_code": "IT",
+    "days": 2
+   }
+  ],
+  "origin_city": "New York",
+  "origin_country_code": "US",
+  "start_date": "2027-09-10",
+  "travelers": 2,
+  "budget_total": 4500.0,
+  "currency": "USD",
+  "comfort": "mid",
+  "pace": "relaxed",
+  "interests": [
+   "food",
+   "renaissance art"
+  ],
+  "constraints": [],
+  "assumptions": [
+   "Assumed 5 days total",
+   "Assumed mid comfort",
+   "No year given, so this starts on 10 September 2027."
+  ],
+  "days": 5
+ },
+ "stops": [
+  {
+   "city": "Rome",
+   "country": "Italy",
+   "country_code": "IT",
+   "lat": 41.89193,
+   "lon": 12.51133,
+   "timezone": "Europe/Rome",
+   "stop": 1,
+   "days": 3,
+   "start_date": "2027-09-10"
+  },
+  {
+   "city": "Florence",
+   "country": "Italy",
+   "country_code": "IT",
+   "lat": 43.77925,
+   "lon": 11.24626,
+   "timezone": "Europe/Rome",
+   "stop": 2,
+   "days": 2,
+   "start_date": "2027-09-13"
+  }
+ ],
+ "origin": {
+  "city": "New York",
+  "country": "United States",
+  "country_code": "US",
+  "lat": 40.71427,
+  "lon": -74.00597,
+  "timezone": "America/New_York"
+ },
+ "days": [
+  {
+   "day": 1,
+   "date": "2027-09-10",
+   "stop": 1,
+   "theme": "Ancient Rome & Classic Gelato",
+   "weather": {
+    "date": "2027-09-10",
+    "hi": 28,
+    "lo": 20,
+    "rain_mm": 29.5
+   },
+   "items": [
+    {
+     "id": "d1i1",
+     "time": "09:00",
+     "kind": "see",
+     "duration_min": 120,
+     "title": "Colosseum",
+     "detail": "Enter early to avoid crowds; explore the arena and underground chambers.",
+     "cost": 18,
+     "place": {
+      "kind": "see",
+      "name": "Colosseum",
+      "about": "Ancient Roman amphitheater in Rome",
+      "lat": 41.8903,
+      "lon": 12.4922,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Colosseum",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p51725",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d1i2",
+     "time": "11:30",
+     "kind": "see",
+     "duration_min": 60,
+     "title": "Roman Forum",
+     "detail": "Walk the ancient streets between the Senate and the Temple of Saturn.",
+     "cost": 0,
+     "place": {
+      "kind": "see",
+      "name": "Roman Forum",
+      "about": "Ancient Roman centre of Rome, Italy",
+      "lat": 41.8922,
+      "lon": 12.4852,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Foro_Romano_Musei_Capitolini_Roma.jpg/960px-Foro_Romano_Musei_Capitolini_Roma.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Roman_Forum",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p60329",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d1i3",
+     "time": "13:00",
+     "kind": "eat",
+     "duration_min": 90,
+     "title": "Pizza Forum",
+     "detail": "Enjoy a wood\u2011fire pizza near the Colosseum; try the classic Margherita.",
+     "cost": 15,
+     "place": {
+      "kind": "eat",
+      "name": "Pizza Forum",
+      "about": "The best lunch spot near the Colosseum, if you like pizza. You will get huge, delicious woodfire oven pizzas starting at about \u20ac5 each.",
+      "lat": 41.889821,
+      "lon": 12.495149,
+      "photo": null,
+      "url": "https://www.pizzaforumroma.it/",
+      "price": null,
+      "source": "Wikivoyage",
+      "id": "p85671",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d1i4",
+     "time": "15:00",
+     "kind": "see",
+     "duration_min": 90,
+     "title": "Pantheon",
+     "detail": "Marvel at the dome and the oculus.",
+     "cost": 0,
+     "place": {
+      "kind": "see",
+      "name": "Pantheon",
+      "about": "Roman temple, later church, in Rome",
+      "lat": 41.8986,
+      "lon": 12.4768,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Pantheon_%28Rome%29_-_Right_side_and_front.jpg/960px-Pantheon_%28Rome%29_-_Right_side_and_front.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Pantheon,_Rome",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p34396",
+      "stop": 1
+     }
+    }
+   ]
+  },
+  {
+   "day": 2,
+   "date": "2027-09-11",
+   "stop": 1,
+   "theme": "Renaissance Art & Sweet Treats",
+   "weather": {
+    "date": "2027-09-11",
+    "hi": 27,
+    "lo": 19,
+    "rain_mm": 2.6
+   },
+   "items": [
+    {
+     "id": "d2i1",
+     "time": "09:30",
+     "kind": "see",
+     "duration_min": 120,
+     "title": "Capitoline Museums",
+     "detail": "Explore the Renaissance sculpture collection; check for any temporary exhibitions.",
+     "cost": 12,
+     "place": {
+      "kind": "see",
+      "name": "Capitoline Museums",
+      "about": "Museum in Rome, Italy",
+      "lat": 41.8931,
+      "lon": 12.4828,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/0_Cordonata_-_Dioscuri_-_Palazzo_Senatorio.JPG/960px-0_Cordonata_-_Dioscuri_-_Palazzo_Senatorio.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Capitoline_Museums",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p39958",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d2i2",
+     "time": "12:00",
+     "kind": "eat",
+     "duration_min": 90,
+     "title": "Palazzo del Freddo",
+     "detail": "Sample classic Italian gelato; a perfect mid\u2011day refresher.",
+     "cost": 8,
+     "place": {
+      "kind": "eat",
+      "name": "Palazzo del Freddo",
+      "about": "Ice cream: not as marvellous as Giolitti or San Crispino but still worth trying. Prices are reasonable, quality good. Old ice cream making equipment on display.",
+      "lat": 41.89365,
+      "lon": 12.50789,
+      "photo": null,
+      "url": "http://www.palazzodelfreddo.it/uk/index.htm",
+      "price": null,
+      "source": "Wikivoyage",
+      "id": "p83628",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d2i3",
+     "time": "14:00",
+     "kind": "see",
+     "duration_min": 90,
+     "title": "Santa Maria Maggiore",
+     "detail": "Visit the basilica\u2019s stunning mosaics and baroque interior.",
+     "cost": 0,
+     "place": {
+      "kind": "see",
+      "name": "Santa Maria Maggiore",
+      "about": "Rome Catholic basilica and landmark in Rome, Italy",
+      "lat": 41.8975,
+      "lon": 12.49861111,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Basilica_di_Santa_Maria_Maggiore_-_Roma.jpg/960px-Basilica_di_Santa_Maria_Maggiore_-_Roma.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Santa_Maria_Maggiore",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p53662",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d2i4",
+     "time": "16:30",
+     "kind": "see",
+     "duration_min": 90,
+     "title": "Trevi Fountain",
+     "detail": "Throw a coin over your shoulder for good luck; enjoy the evening light.",
+     "cost": 0,
+     "place": {
+      "kind": "see",
+      "name": "Trevi Fountain",
+      "about": "Fountain in Rome, Italy",
+      "lat": 41.90083333,
+      "lon": 12.48305556,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Trevi_Fountain_-_Roma_cropped.jpg/960px-Trevi_Fountain_-_Roma_cropped.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Trevi_Fountain",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p77798",
+      "stop": 1
+     }
+    }
+   ]
+  },
+  {
+   "day": 3,
+   "date": "2027-09-12",
+   "stop": 1,
+   "theme": "Markets, Art & Evening Stroll",
+   "weather": {
+    "date": "2027-09-12",
+    "hi": 27,
+    "lo": 19,
+    "rain_mm": 9.2
+   },
+   "items": [
+    {
+     "id": "d3i1",
+     "time": "09:00",
+     "kind": "do",
+     "duration_min": 120,
+     "title": "Testaccio Market",
+     "detail": "Wander stalls of fresh produce, cheese and street food; try a suppl\u00ec.",
+     "cost": 10,
+     "place": {
+      "kind": "do",
+      "name": "Testaccio Market",
+      "about": "Great place to see the wide range of fresh produce available in Italy. Fish and flower stalls as well. Stock up here for picnics to sustain you while sightseeing.",
+      "lat": 41.87745,
+      "lon": 12.47399,
+      "photo": null,
+      "url": "http://www.mercatoditestaccio.it/",
+      "price": null,
+      "source": "Wikivoyage",
+      "id": "p75946",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d3i2",
+     "time": "12:00",
+     "kind": "eat",
+     "duration_min": 90,
+     "title": "SAID, antica fabbrica della cioccolata",
+     "detail": "Enjoy a light lunch in a historic chocolate factory setting.",
+     "cost": 20,
+     "place": {
+      "kind": "eat",
+      "name": "SAID, antica fabbrica della cioccolata",
+      "about": "This restaurant used to be an old chocolate factory and preserves the original decorations. Very nice ambiance and a delicious buffet for lunch that varies every day and costs \u20ac10. A lot of veggie options, some fish and ",
+      "lat": 41.899162,
+      "lon": 12.515065,
+      "photo": null,
+      "url": "http://said.it/en/rome/",
+      "price": null,
+      "source": "Wikivoyage",
+      "id": "p45576",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d3i3",
+     "time": "14:30",
+     "kind": "see",
+     "duration_min": 120,
+     "title": "Villa Medici",
+     "detail": "Visit the Renaissance villa and its gardens; great city views.",
+     "cost": 0,
+     "place": {
+      "kind": "see",
+      "name": "Villa Medici",
+      "about": "Historic house in Rome, Italy",
+      "lat": 41.908,
+      "lon": 12.483,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Villa_Medici_Roma_01.jpg/960px-Villa_Medici_Roma_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Villa_Medici",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p53228",
+      "stop": 1
+     }
+    },
+    {
+     "id": "d3i4",
+     "time": "18:00",
+     "kind": "rest",
+     "duration_min": 120,
+     "title": "Evening Walk & Aperitivo",
+     "detail": "Stroll along the Tiber River and enjoy an aperitivo at a nearby bar.",
+     "cost": 15,
+     "place": null
+    }
+   ]
+  },
+  {
+   "day": 4,
+   "date": "2027-09-13",
+   "stop": 2,
+   "theme": "Travel to Florence & First Glimpses",
+   "weather": {
+    "date": "2027-09-13",
+    "hi": 24,
+    "lo": 13,
+    "rain_mm": 2.7
+   },
+   "items": [
+    {
+     "id": "d4i1",
+     "time": "08:00",
+     "kind": "travel",
+     "duration_min": 120,
+     "title": "Train Rome \u2192 Florence",
+     "detail": "Frecciarossa high\u2011speed train, approx. 1h\u202f30m; reserve seats in advance.",
+     "cost": 50,
+     "place": null
+    },
+    {
+     "id": "d4i2",
+     "time": "10:30",
+     "kind": "see",
+     "duration_min": 120,
+     "title": "Uffizi Gallery",
+     "detail": "Focus on Renaissance masterpieces \u2013 Botticelli, Michelangelo, and da\u202fVinci.",
+     "cost": 20,
+     "place": {
+      "kind": "see",
+      "name": "Uffizi",
+      "about": "Art museum in Florence, Italy",
+      "lat": 43.7683,
+      "lon": 11.2553,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Florence%2C_Italy_-_panoramio_%28125%29.jpg/960px-Florence%2C_Italy_-_panoramio_%28125%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Uffizi",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p37136",
+      "stop": 2
+     }
+    },
+    {
+     "id": "d4i3",
+     "time": "13:00",
+     "kind": "eat",
+     "duration_min": 90,
+     "title": "Trattoria Palle D'Oro dal 1860",
+     "detail": "Traditional Tuscan dishes; try the ribollita and bistecca alla fiorentina.",
+     "cost": 25,
+     "place": {
+      "kind": "eat",
+      "name": "Trattoria Palle D'Oro dal 1860",
+      "about": "Long-standing family-run Tuscan restaurant. This is where the locals come, not least for the low prices. Fixed price 2-course lunch or \u20ac13, dinner \u20ac14 (Oct 2018)",
+      "lat": 43.7759217,
+      "lon": 11.2527583,
+      "photo": null,
+      "url": null,
+      "price": null,
+      "source": "Wikivoyage",
+      "id": "p36320",
+      "stop": 2
+     }
+    },
+    {
+     "id": "d4i4",
+     "time": "15:30",
+     "kind": "see",
+     "duration_min": 90,
+     "title": "Ponte Vecchio",
+     "detail": "Walk the historic bridge, browse the jewelry shops, and enjoy river views.",
+     "cost": 0,
+     "place": {
+      "kind": "see",
+      "name": "Ponte Vecchio",
+      "about": "Bridge in Florence, Italy",
+      "lat": 43.76799,
+      "lon": 11.25316,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Ponte_Vecchio_from_Ponte_alle_Grazie.jpg/960px-Ponte_Vecchio_from_Ponte_alle_Grazie.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Ponte_Vecchio",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p41123",
+      "stop": 2
+     }
+    }
+   ]
+  },
+  {
+   "day": 5,
+   "date": "2027-09-14",
+   "stop": 2,
+   "theme": "Renaissance Highlights & Farewell",
+   "weather": {
+    "date": "2027-09-14",
+    "hi": 25,
+    "lo": 13,
+    "rain_mm": 0.4
+   },
+   "items": [
+    {
+     "id": "d5i1",
+     "time": "09:00",
+     "kind": "see",
+     "duration_min": 120,
+     "title": "Florence Cathedral (Duomo)",
+     "detail": "Climb Brunelleschi\u2019s dome for panoramic city vistas.",
+     "cost": 18,
+     "place": {
+      "kind": "see",
+      "name": "Florence Cathedral",
+      "about": "Church in Tuscany, Italy",
+      "lat": 43.77305556,
+      "lon": 11.25694444,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Cattedrale_di_Santa_Maria_del_Fiore_%E2%80%93_Il_Duomo_di_Firenze.jpg/960px-Cattedrale_di_Santa_Maria_del_Fiore_%E2%80%93_Il_Duomo_di_Firenze.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Florence_Cathedral",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p75742",
+      "stop": 2
+     }
+    },
+    {
+     "id": "d5i2",
+     "time": "11:30",
+     "kind": "see",
+     "duration_min": 90,
+     "title": "David (Accademia)",
+     "detail": "View Michelangelo\u2019s iconic statue; book a timed ticket.",
+     "cost": 16,
+     "place": {
+      "kind": "see",
+      "name": "David",
+      "about": "Renaissance statue in Florence, Italy",
+      "lat": 43.77670278,
+      "lon": 11.25945,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Michelangelo%27s_David_-_right_view_2.jpg/960px-Michelangelo%27s_David_-_right_view_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/David_(Michelangelo)",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p36536",
+      "stop": 2
+     }
+    },
+    {
+     "id": "d5i3",
+     "time": "13:30",
+     "kind": "eat",
+     "duration_min": 90,
+     "title": "I fratellini",
+     "detail": "Quick street\u2011food lunch \u2013 panini and a glass of Chianti.",
+     "cost": 12,
+     "place": {
+      "kind": "eat",
+      "name": "I fratellini",
+      "about": "Good street food: panini for \u20ac5 (Mar 2024) and wine for \u20ac2+ (Oct 2018) from a tiny hole in the wall. Patrons eat on the sidewalk while resting their glass of wine on small shelves nested along the street wall.",
+      "lat": 43.7705965,
+      "lon": 11.2554808,
+      "photo": null,
+      "url": "http://www.iduefratellini.it/",
+      "price": null,
+      "source": "Wikivoyage",
+      "id": "p60651",
+      "stop": 2
+     }
+    },
+    {
+     "id": "d5i4",
+     "time": "15:30",
+     "kind": "see",
+     "duration_min": 120,
+     "title": "Palazzo Pitti & Boboli Gardens",
+     "detail": "Explore the Renaissance palace interiors and stroll the gardens.",
+     "cost": 14,
+     "place": {
+      "kind": "see",
+      "name": "Palazzo Pitti",
+      "about": "Renaissance palace and museum in Florence, Italy",
+      "lat": 43.7652,
+      "lon": 11.2501,
+      "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Palazzo_Pitti_nel_tardo_pomeriggio.jpg/960px-Palazzo_Pitti_nel_tardo_pomeriggio.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Palazzo_Pitti",
+      "price": null,
+      "source": "Wikipedia",
+      "id": "p08538",
+      "stop": 2
+     }
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hilton Garden Inn Rome Colosseum",
+   "type": "hotel",
+   "stars": 4,
+   "lat": 41.8899752,
+   "lon": 12.506672,
+   "url": "https://www.hilton.com/en/hotels/ciaiygi-hilton-garden-inn-rome-colosseum/",
+   "source": "OpenStreetMap",
+   "km_to_centre": 0.4,
+   "id": "h93793",
+   "stop": 1,
+   "reason": "Hilton Garden Inn Rome Colosseum is a 4\u2011star hotel within 0.4\u202fkm of the Colosseum, perfect for early site visits and close to great eateries.",
+   "booking_url": "https://www.booking.com/searchresults.html?ss=Hilton+Garden+Inn+Rome+Colosseum%2C+Rome&checkin=2027-09-10&checkout=2027-09-13&group_adults=2"
+  },
+  {
+   "name": "MH Florence Hotel",
+   "type": "hotel",
+   "stars": 4,
+   "lat": 43.7787054,
+   "lon": 11.2450256,
+   "url": "https://www.mhflorencehotel.com",
+   "source": "OpenStreetMap",
+   "km_to_centre": 0.1,
+   "id": "h45143",
+   "stop": 2,
+   "reason": "MH Florence Hotel is a 4\u2011star property just 0.1\u202fkm from the historic centre, giving easy walking access to the Uffizi and Ponte Vecchio.",
+   "booking_url": "https://www.booking.com/searchresults.html?ss=MH+Florence+Hotel%2C+Florence&checkin=2027-09-13&checkout=2027-09-14&group_adults=2"
+  }
+ ],
+ "flights": {
+  "mode": "air",
+  "from": {
+   "iata": "EWR",
+   "name": "Newark Liberty International Airport",
+   "city": "Newark",
+   "lat": 40.6894,
+   "lon": -74.1705
+  },
+  "to": {
+   "iata": "FCO",
+   "name": "Rome\u2013Fiumicino Leonardo da Vinci International Airport",
+   "city": "Rome",
+   "lat": 41.8045,
+   "lon": 12.252
+  },
+  "return_from": {
+   "iata": "FLR",
+   "name": "Florence Airport, Peretola",
+   "city": "Firenze (FI)",
+   "lat": 43.8086,
+   "lon": 11.2028
+  },
+  "km": 6891,
+  "hours": 8.7,
+  "likely_connection": false,
+  "fare_low": 590,
+  "fare_high": 1170,
+  "airlines": [
+   "Air Canada",
+   "Austrian Airlines",
+   "Brussels Airlines",
+   "Lufthansa",
+   "Swiss",
+   "United Airlines"
+  ],
+  "search_url": "https://www.google.com/travel/flights?q=Flights+from+EWR+to+FCO+on+2027-09-10+returning+2027-09-14"
+ },
+ "weather": [
+  {
+   "kind": "typical",
+   "wet_day_percent": 67,
+   "days": [
+    {
+     "date": "2027-09-10",
+     "hi": 28,
+     "lo": 20,
+     "rain_mm": 29.5
+    },
+    {
+     "date": "2027-09-11",
+     "hi": 27,
+     "lo": 19,
+     "rain_mm": 2.6
+    },
+    {
+     "date": "2027-09-12",
+     "hi": 27,
+     "lo": 19,
+     "rain_mm": 9.2
+    }
+   ],
+   "stop": 1
+  },
+  {
+   "kind": "typical",
+   "wet_day_percent": 33,
+   "days": [
+    {
+     "date": "2027-09-13",
+     "hi": 24,
+     "lo": 13,
+     "rain_mm": 2.7
+    },
+    {
+     "date": "2027-09-14",
+     "hi": 25,
+     "lo": 13,
+     "rain_mm": 0.4
+    }
+   ],
+   "stop": 2
+  }
+ ],
+ "budget": {
+  "currency": "USD",
+  "total": 3506,
+  "per_person": 1753,
+  "limit": 4500.0,
+  "lines": [
+   {
+    "key": "flights",
+    "label": "Flights",
+    "amount": 1760,
+    "basis": "Distance-based estimate, 2 return tickets"
+   },
+   {
+    "key": "stays",
+    "label": "Stays",
+    "amount": 600,
+    "basis": "4 nights, 1 room"
+   },
+   {
+    "key": "food",
+    "label": "Food",
+    "amount": 600,
+    "basis": "5 days for 2"
+   },
+   {
+    "key": "activities",
+    "label": "Activities",
+    "amount": 246,
+    "basis": "Entry fees and tours in the plan"
+   },
+   {
+    "key": "transport",
+    "label": "Getting around",
+    "amount": 300,
+    "basis": "Local transit, transfers and travel between stops"
+   }
+  ]
+ },
+ "packing": [
+  "Light jacket for cooler evenings",
+  "Comfortable walking shoes",
+  "Reusable water bottle",
+  "Sun hat & sunglasses",
+  "Portable charger",
+  "Small day\u2011backpack"
+ ],
+ "tips": [
+  "Buy a combined ticket for the Colosseum, Roman Forum and Palatine Hill to skip lines.",
+  "Reserve a table at Trattoria Palle D'Oro in Florence ahead of time; it\u2019s popular with locals.",
+  "Use the regional train (Frecciarossa) for the Rome\u2011Florence leg \u2013 fast, comfortable and scenic.",
+  "Carry some cash for small market stalls; many places still prefer cash for tiny purchases.",
+  "Check museum opening times."
+ ],
+ "links": [
+  {
+   "title": "Italy Classic Itinerary, Sep 2027 | TripSapien",
+   "url": "https://www.tripsapien.com/itineraries/italy-classic/september-2027"
+  },
+  {
+   "title": "Romewise | Rome by Month | The fun Rome events in September",
+   "url": "https://www.romewise.com/rome-events-in-september.html"
+  },
+  {
+   "title": "Fermentazioni 2027 Rome | Craft Beer & Street Food - Europe Events Calendar 2026-2027 \u2013 Festivals, Concerts & Events",
+   "url": "https://events.europa.tips/fermentazioni?lang=en"
+  },
+  {
+   "title": "September in Rome: Why It\u2019s One of the Best Months",
+   "url": "https://youlocalrome.com/september-in-rome-events"
+  },
+  {
+   "title": "Florence Events 2026/2027 \u2013 Renaissance & Culture | Europe Events",
+   "url": "https://events.europa.tips/florence?lang=en"
+  },
+  {
+   "title": "Florence in September | Wine Festivals & Tuscan Light",
+   "url": "https://www.tickets-florence.it/travel-guide/best-time-to-vist-florence/florence-in-september"
+  },
+  {
+   "title": "September Events in Florence and Nearby: Events in September in Florence, Italy",
+   "url": "https://visitflorence.com/florence-events/september-in-florence.html"
+  },
+  {
+   "title": "September Events in Florence, Italy - Girl in Florence",
+   "url": "https://girlinflorence.com/2014/08/27/september-events-in-florence-italy-2"
+  }
+ ],
+ "gaps": [],
+ "checks": [
+  {
+   "name": "Every day is planned",
+   "ok": true,
+   "detail": "5 of 5 days"
+  },
+  {
+   "name": "Places are real",
+   "ok": true,
+   "detail": "18 activities matched to mapped places"
+  },
+  {
+   "name": "No repeats",
+   "ok": true,
+   "detail": "Each place appears once"
+  },
+  {
+   "name": "Times don't clash",
+   "ok": true,
+   "detail": "No overlapping activities"
+  },
+  {
+   "name": "Days are walkable or short hops",
+   "ok": true,
+   "detail": "No long detours within a day"
+  },
+  {
+   "name": "Travel between stops",
+   "ok": true,
+   "detail": "Every change of city includes the journey"
+  },
+  {
+   "name": "Within budget",
+   "ok": true,
+   "detail": "3506 of 4500 USD"
+  }
+ ]
+}

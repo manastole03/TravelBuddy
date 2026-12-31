@@ -1,0 +1,59 @@
+name: travelbrain
+
+# docker compose up -d --build            the whole app
+# docker compose up -d redis postgres     only the databases, to run the app outside Docker
+
+services:
+  app:
+    build: .
+    image: travelbrain:latest
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file: .env
+    environment:
+      # Inside this network the databases are reached by service name, not localhost.
+      # Set COMPOSE_DATABASE_URL to use a hosted database instead.
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgresql://travelbrain:travelbrain@postgres:5432/travelbrain?sslmode=disable}
+      REDIS_URL: redis://redis:6379/0
+      PORT: "8000"
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-127.0.0.1:6379}:6379"
+    # Only a cache, so evicting under memory pressure is safe.
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-127.0.0.1:5432}:5432"
+    environment:
+      POSTGRES_USER: travelbrain
+      POSTGRES_PASSWORD: travelbrain
+      POSTGRES_DB: travelbrain
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U travelbrain -d travelbrain"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+
+volumes:
+  redis-data:
+  postgres-data:
