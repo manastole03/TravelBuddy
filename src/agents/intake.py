@@ -24,12 +24,20 @@ ASK_WHERE = "Where would you like to go? A city, a country or just the kind of p
 def tidy_brief(brief: dict, today: date, max_days: int) -> dict:
     """Enforce in code the limits a prompt can only ask for."""
     notes = [a for a in brief["assumptions"] if a.strip()][:6]
-    stops, used = [], 0
+    stops, seen, used = [], {}, 0
     for stop in brief["stops"][:4]:
         days = min(max(stop["days"], 1), max_days - used)
-        if days > 0 and stop["city"].strip():
-            stops.append({**stop, "days": days})
-            used += days
+        if days <= 0 or not stop["city"].strip():
+            continue
+        used += days
+        key = (stop["city"].strip().lower(), stop["country_code"].upper())
+        if key in seen:
+            # Places, hotels and costs are looked up per city, so each city is one stop.
+            seen[key]["days"] += days
+            notes.append(f"Your days in {stop['city']} are together, not split into two visits.")
+        else:
+            seen[key] = {**stop, "days": days}
+            stops.append(seen[key])
     if sum(max(s["days"], 1) for s in brief["stops"]) > used:
         notes.append(f"Trimmed to {used} days, the longest trip supported.")
     try:

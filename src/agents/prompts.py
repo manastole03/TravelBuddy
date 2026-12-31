@@ -11,6 +11,7 @@ Choose one action:
 For plan and revise, fill in the whole brief. For revise, start from the current brief and change
 only what they asked for.
 - stops: real cities in a sensible travel order, at most 4, days adding up to the trip length.
+  List each city once, even if the flight home leaves from the first one.
   Turn a region or country into the cities that suit the request best. A trip is at most {max_days} days.
 - start_date: always a future date. For a month with no day use the 10th; with no date at all use
   about six weeks from today.

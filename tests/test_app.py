@@ -86,6 +86,16 @@ async def test_rate_limited_planner_falls_back_to_the_other_model(plan_trip):
     assert planning == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 
 
+async def test_a_plan_with_missing_days_is_never_accepted(plan_trip):
+    mock_groq.failures["DraftPlan"] = [mock_groq.SHORT]
+    trip = await plan_trip("4 days in Rome")
+    assert len(trip["plan"]["days"]) == 4
+    mock_groq.failures["DraftPlan"] = [mock_groq.SHORT] * 3
+    trip = await plan_trip("4 days in Rome")
+    assert trip["plan"] is None and trip["resumable"]
+    assert trip["error"]["code"] == "incomplete"
+
+
 async def test_failed_run_resumes_without_repeating_work(plan_trip, world):
     mock_groq.failures["DraftPlan"] = [429] * 3
     trip = await plan_trip("4 days in Rome")

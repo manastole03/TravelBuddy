@@ -24,6 +24,8 @@ export default function MapView({ plan, day, active, dark, onSelect }: Props) {
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const shown = useRef(dark); // the constructor already loads the first style
+  // isStyleLoaded() is also false while tiles load, so remember when the style itself is usable.
+  const styled = useRef(false);
   const select = useRef(onSelect);
   select.current = onSelect;
 
@@ -43,12 +45,14 @@ export default function MapView({ plan, day, active, dark, onSelect }: Props) {
       return;
     }
     created.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    created.on("style.load", () => (styled.current = true));
     // "idle" means every visible tile has arrived and been drawn.
     created.on("idle", () => setLoading(false));
     created.on("dataloading", (e) => e.dataType === "source" && setLoading(true));
     setMap(created);
     return () => {
       setMap(null);
+      styled.current = false;
       created.remove();
     };
     // The map is created once; the effects below keep it up to date.
@@ -57,6 +61,7 @@ export default function MapView({ plan, day, active, dark, onSelect }: Props) {
   useEffect(() => {
     if (!map || shown.current === dark) return;
     shown.current = dark;
+    styled.current = false;
     map.setStyle(styleFor(dark), { diff: false });
   }, [map, dark]);
 
@@ -116,7 +121,7 @@ export default function MapView({ plan, day, active, dark, onSelect }: Props) {
         paint: { "line-color": dark ? "#7cb8f5" : "#0b5cad", "line-width": 3, "line-dasharray": [1, 2] },
       });
     };
-    if (map.isStyleLoaded()) draw();
+    if (styled.current) draw();
     map.on("style.load", draw);
     return () => {
       map.off("style.load", draw);

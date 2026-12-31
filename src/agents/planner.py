@@ -191,7 +191,8 @@ def _brief_text(state: TripState) -> str:
     return f"Brief: {json.dumps(wanted)}"
 
 
-async def _ask(state, runtime, schema, parts: list[str], max_tokens: int, info: Step) -> dict:
+async def _ask(state, runtime, schema, parts: list[str], max_tokens: int, info: Step,
+               complete=lambda _: True) -> dict:  # fmt: skip
     result, usage = await structured(
         schema,
         [
@@ -202,6 +203,7 @@ async def _ask(state, runtime, schema, parts: list[str], max_tokens: int, info: 
         api_key=runtime.context.groq_api_key,
         max_tokens=max_tokens,
         on_wait=info.note,
+        complete=complete,
     )
     report_usage(runtime, usage)
     return result.model_dump()
@@ -259,6 +261,7 @@ async def _write(
             scope,
         ],
         2200 + (last - first + 1) * 550, info,
+        lambda plan: len(plan.days) >= last - first + 1 and all(day.items for day in plan.days),
     )  # fmt: skip
 
 

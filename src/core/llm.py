@@ -26,6 +26,10 @@ class AgentError(Exception):
         self.code, self.retryable = code, retryable
 
 
+class Incomplete(AgentError):
+    """Valid output that doesn't cover everything that was asked for."""
+
+
 @lru_cache(maxsize=64)
 def _model(name: str, api_key: str, max_tokens: int, effort: str, retries: int) -> ChatGroq:
     extra = {"reasoning_effort": effort} if name.startswith("openai/gpt-oss") else {}
@@ -90,30 +94,39 @@ async def structured[T: BaseModel](
     api_key: str,
     max_tokens: int,
     on_wait: Callable[[str], None] = lambda _: None,
+    complete: Callable[[T], bool] = lambda _: True,
 ) -> tuple[T, dict[str, int]]:
     """
     Ask for output matching `schema`.
 
     The planner model is tried first. Groq counts limits per model, so when it
     is busy the fast model usually still has room. If that fails too, wait for
-    the quota to refill and go back to the planner model.
+    the quota to refill and go back to the planner model. An answer that is not
+    `complete` counts as a failure too: a busy model sometimes stops early.
     """
     max_tokens = fit_output(messages, schema, max_tokens)
     if tier == "fast":
         return await _structured(schema, messages, chat_model("fast", api_key, max_tokens))
+
+    async def ask(tier: Tier, retries: int, strict_only: bool = False) -> tuple[T, dict[str, int]]:
+        model = chat_model(tier, api_key, max_tokens, retries)
+        result, usage = await _structured(schema, messages, model, strict_only)
+        if not complete(result):
+            raise Incomplete("The AI left out part of the plan. Retry to continue.", "incomplete")
+        return result, usage
+
     try:
-        return await _structured(schema, messages, chat_model("planner", api_key, max_tokens, 0))
-    except _BUSY as error:
-        log.warning("Planner model is busy (%s), trying the fast model", type(error).__name__)
+        return await ask("planner", 0)
+    except (*_BUSY, Incomplete) as error:
+        log.warning("Planner model didn't deliver (%s), trying the fast model", type(error).__name__)
         pause = _retry_after(error)
     try:
-        fast = chat_model("fast", api_key, max_tokens, 0)
-        return await _structured(schema, messages, fast, strict_only=True)
+        return await ask("fast", 0, strict_only=True)
     except (*_BUSY, AgentError) as error:
         log.warning("Fast model couldn't do it either (%s), waiting %ss", type(error).__name__, pause)
     on_wait("Waiting for Groq's per-minute limit to reset")
     await asyncio.sleep(pause)
-    return await _structured(schema, messages, chat_model("planner", api_key, max_tokens))
+    return await ask("planner", 4)
 
 
 _BUSY = (groq.RateLimitError, groq.APIConnectionError, groq.InternalServerError)

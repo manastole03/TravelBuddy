@@ -17,7 +17,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 app = FastAPI()
 CITIES = {"rome": "IT", "florence": "IT", "lisbon": "PT", "kyoto": "JP", "paris": "FR"}
-# Tests set these to inject failures: {"DraftPlan": [429, ...]}
+# Tests set these to inject failures: {"DraftPlan": [429, ...]}. SHORT leaves days out.
+SHORT = 0
 failures: dict[str, list[int]] = {}
 calls: list[dict] = []
 
@@ -158,12 +159,15 @@ async def chat(request: Request):
         name = schema.get("name") or next(
             n for n in ("DraftPlan", "DraftPart", "PlanEdit", "Intake") if f'"title": "{n}"' in text
         )
-        if failures.get(name):
-            return error(failures[name].pop(0), "injected failure")
+        status = failures[name].pop(0) if failures.get(name) else None
+        if status:
+            return error(status, "injected failure")
         if form["type"] == "json_schema" and (problems := strict_problems(schema["schema"])):
             return error(400, "; ".join(problems))
         user = next(m["content"] for m in reversed(body["messages"]) if m["role"] == "user")
         made = make_intake(user) if name == "Intake" else make_plan(user)
+        if status == SHORT:
+            made["days"] = made["days"][:2]
         if name == "DraftPart":
             made = {k: made[k] for k in ("days", "stays", "costs")}
         return completion({"content": json.dumps(made)}, body["model"])

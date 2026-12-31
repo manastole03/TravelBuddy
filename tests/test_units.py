@@ -40,6 +40,13 @@ def test_long_trips_are_trimmed_and_said_so():
     assert "Trimmed to 14 days" in brief["assumptions"][-1]
 
 
+def test_a_city_visited_twice_becomes_one_stop():
+    stops = [{"city": c, "country_code": "IT", "days": d} for c, d in (("Rome", 2), ("Florence", 2), ("rome", 1))]
+    brief = tidy_brief({**BRIEF, "stops": stops}, date(2026, 1, 1), 14)
+    assert [(s["city"], s["days"]) for s in brief["stops"]] == [("Rome", 3), ("Florence", 2)]
+    assert brief["days"] == 5
+
+
 @pytest.mark.parametrize("start", [None, "soon", "2031-01-01"])
 def test_unusable_dates_get_a_default(start):
     assert tidy_brief({**BRIEF, "start_date": start}, date(2026, 1, 1), 14)["start_date"] == "2026-02-12"
