@@ -212,3 +212,11 @@ def test_vercel_serves_the_same_security_policy():
 
     config = json.loads(Path("vercel.json").read_text())
     assert config["headers"][0]["headers"][0]["value"] == CONTENT_SECURITY_POLICY
+
+
+async def test_review_fixes_do_not_replace_the_reply(plan_trip, monkeypatch):
+    checks = [[{"name": "No repeats", "ok": False, "detail": "Visited twice."}], []]
+    monkeypatch.setattr("src.agents.planner.review_plan", lambda *_: checks.pop(0))
+    trip = await plan_trip("4 days in Rome")
+    assert trip["plan"]["days"][0]["theme"] == "Something different"  # the fix was applied
+    assert trip["messages"][-1]["text"] == "Your plan is ready."

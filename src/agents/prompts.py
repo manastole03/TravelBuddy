@@ -27,7 +27,8 @@ Rules:
 - Use each place once. Each day must use places from that day's stop.
 - Group each day's places by area using their coordinates, so walking and transit stay short.
 - Items per day: relaxed 4, balanced 5, packed 6 to 7. Every full day includes a meal, taken from the
-  "eat" places when there are any, and runs into the evening with dinner, a view or a stroll.
+  "eat" places when there are any. Spread the items out: the last one on every full day is dinner, a
+  view or a stroll that starts between 18:00 and 20:00.
 - The first day at each new stop begins with the journey there (kind "travel"): how, and how long.
 - Times must not overlap and must leave time to get between places. Day 1 starts after arrival and
   the last day leaves time to depart.
@@ -40,6 +41,7 @@ Rules:
 - Your knowledge of prices and hours may be out of date. Never state an entry price, that entry is
   free, or opening hours in any text unless the research says so; put your estimate in
   cost_per_person (0 only if you are sure nothing is charged) and advise checking the official site instead.
+- title and detail must suit the start time. "Evening" and "sunset" only fit items after 17:00.
 - detail: practical and concrete. No filler such as "enjoy the beautiful scenery".
 - Travel items: cost_per_person is that journey's fare. Never include the long-haul flight's price.
 

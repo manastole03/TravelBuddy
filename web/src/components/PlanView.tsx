@@ -284,7 +284,7 @@ function ItemRow(props: {
           )}
         </p>
       </div>
-      {place?.photo && <img src={place.photo} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+      {place?.photo && <img key={place.photo} src={place.photo} alt="" loading="lazy" referrerPolicy="no-referrer" />}
     </li>
   );
 }

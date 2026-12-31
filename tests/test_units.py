@@ -86,8 +86,16 @@ def test_airport_choice_prefers_hubs(lat, lon, iata):
 def test_edit_leaves_other_days_alone():
     draft = {"days": [{"day": 1, "theme": "a"}, {"day": 2, "theme": "b"}], "stays": ["s"], "costs": ["c"]}
     edit = {"reply": "ok", "days": [{"day": 2, "theme": "new"}], "stays": None, "costs": None}
-    merged = apply_edit(draft, edit)
+    merged = apply_edit(draft, edit, [])
     assert [d["theme"] for d in merged["days"]] == ["a", "new"]
+    assert merged["stays"] == ["s"]
+
+
+def test_edit_cannot_touch_days_nobody_asked_about():
+    draft = {"days": [{"day": 1, "theme": "a"}, {"day": 2, "theme": "b"}], "stays": ["s"], "costs": ["c"]}
+    everything = [{"day": 1, "theme": "x"}, {"day": 2, "theme": "y"}]
+    merged = apply_edit(draft, {"reply": "ok", "days": everything, "stays": ["t"], "costs": None}, [2])
+    assert [d["theme"] for d in merged["days"]] == ["a", "y"]
     assert merged["stays"] == ["s"]
 
 

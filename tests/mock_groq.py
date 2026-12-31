@@ -45,21 +45,22 @@ def make_intake(prompt: str) -> dict:
     current = re.search(r"Current brief: (\{.*\})\n", prompt)
     words = message.lower()
     if message.strip().endswith("?"):
-        return {"action": "answer", "reply": None, "brief": None}
+        return {"action": "answer", "reply": None, "brief": None, "change_days": []}
     cities = [c for c in CITIES if c in words]
     if current and not cities:
         brief = {k: v for k, v in json.loads(current[1]).items() if k != "days"}
-        return {"action": "revise", "reply": None, "brief": brief}
+        return {"action": "revise", "reply": None, "brief": brief, "change_days": [1] if "day 1" in words else []}
     if "atlantis" in words:
         cities = ["atlantisville"]
     if not cities:
-        return {"action": "clarify", "reply": "Which country appeals to you?", "brief": None}
+        return {"action": "clarify", "reply": "Which country appeals to you?", "brief": None, "change_days": []}
     days = int((re.search(r"(\d+)[ -]day", words) or [0, 4])[1])
     share = max(days // len(cities), 1)
     budget = re.search(r"budget (\d+)", words)
     return {
         "action": "plan",
         "reply": None,
+        "change_days": [],
         "brief": {
             "stops": [
                 {"city": c.title(), "country_code": CITIES.get(c, "XX"), "days": share} for c in cities

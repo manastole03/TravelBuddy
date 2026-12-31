@@ -93,13 +93,18 @@ async def intake(state: TripState, runtime: Runtime[Context]) -> dict:
         if action == "revise" and not state.get("plan"):
             action = "plan"
         user_turn = {"role": "user", "text": state["message"]}
-        reset = {"attempt": 0, "issues": [], "candidate": None, "parts": [], "writing": False}
+        reset = {"attempt": 0, "issues": [], "candidate": None, "parts": [], "writing": False,
+                 "change_days": []}  # fmt: skip
 
         if action in ("plan", "revise") and result.brief:
             brief = tidy_brief(result.brief.model_dump(), today, max_days)
             if brief["stops"]:
                 info.detail = " → ".join(s["city"] for s in brief["stops"]) + f", {brief['days']} days"
-                return {**reset, "action": action, "brief": brief, "history": [user_turn]}
+                asked = result.change_days if action == "revise" else []
+                scope = sorted({d for d in asked if 1 <= d <= brief["days"]})
+                return {
+                    **reset, "action": action, "brief": brief, "history": [user_turn], "change_days": scope,
+                }  # fmt: skip
         if action == "answer":
             info.detail = "A question about your trip" if state.get("plan") else "A question"
             return {**reset, "action": "answer", "history": [user_turn]}

@@ -28,6 +28,7 @@ class TripState(TypedDict, total=False):
     action: str
     history: Annotated[list[dict], operator.add]
     brief: dict
+    change_days: list[int]  # days a revision may touch; empty means any
     stops: list[dict]
     origin: dict | None
     # Research, plus the fingerprint of the inputs that produced each piece.

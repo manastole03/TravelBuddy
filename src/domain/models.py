@@ -39,6 +39,10 @@ class Intake(Strict):
     action: Literal["plan", "revise", "answer", "clarify"]
     reply: str | None = Field(description="Only for clarify: the one question to ask")
     brief: TripBrief | None = Field(description="Required for plan and revise, else null")
+    change_days: list[int] = Field(
+        description="Only for revise: the day numbers the request is about. The last day's number is "
+        "the trip length. Empty if it concerns the whole trip, its hotels or its budget."
+    )
 
 
 class DraftItem(Strict):
@@ -54,7 +58,7 @@ class DraftItem(Strict):
 class DraftDay(Strict):
     day: int
     stop: int = Field(description="Stop number this day belongs to")
-    theme: str
+    theme: str = Field(description="A title for this day that names its area or highlight, never the pace")
     items: list[DraftItem]
 
 

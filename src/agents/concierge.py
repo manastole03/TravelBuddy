@@ -33,7 +33,7 @@ def trip_text(plan: dict | None) -> str:
     ]
     for day in plan["days"]:
         w = day["weather"]
-        sky = f" ({w['lo']}-{w['hi']}C, rain {w['rain_mm']}mm)" if w else ""
+        sky = f" (low {w['lo']}C, high {w['hi']}C, rain {w['rain_mm']}mm)" if w else ""
         city = plan["stops"][day["stop"] - 1]["city"]
         lines.append(f"Day {day['day']} {day['date']} {city}{sky}: {day['theme']}")
         lines += [f"  {i['time']} {i['title']}. {i['detail'][:120]}" for i in day["items"]]

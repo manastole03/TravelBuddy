@@ -89,7 +89,7 @@ def research_text(state: TripState, part: list[dict], places: list[dict], about:
         lines.append(f"\n## Stop {n}: {stop['city']}, {stop['country']}")
         for number in range(piece["first"], piece["last"] + 1):
             if w := forecast.get((start + timedelta(days=number - 1)).isoformat()):
-                lines.append(f"Day {number} weather: {w['lo']}-{w['hi']}C, rain {w['rain_mm']}mm")
+                lines.append(f"Day {number} weather: low {w['lo']}C, high {w['hi']}C, rain {w['rain_mm']}mm")
         for p in places:
             if p["stop"] != n:
                 continue
@@ -132,15 +132,20 @@ def _shape(state: TripState) -> list:
     return [[s["city"], s["days"]] for s in state["stops"]]
 
 
-def apply_edit(draft: dict, edit: dict) -> dict:
-    """Swap in the changed days. Everything the edit leaves out stays exactly as it was."""
-    changed = {day["day"]: day for day in edit["days"]}
+def apply_edit(draft: dict, edit: dict, scope: list[int]) -> dict:
+    """
+    Swap in the changed days. Everything the edit leaves out stays exactly as it was.
+
+    `scope` lists the days the traveller asked about. Models like to "improve" the others too,
+    so anything outside it is dropped. An empty scope allows every change.
+    """
+    changed = {day["day"]: day for day in edit["days"] if not scope or day["day"] in scope}
     return {
         **draft,
         "reply": edit["reply"],
         "days": [changed.get(day["day"], day) for day in draft["days"]],
-        "stays": edit["stays"] or draft["stays"],
-        "costs": edit["costs"] or draft["costs"],
+        "stays": draft["stays"] if scope else edit["stays"] or draft["stays"],
+        "costs": draft["costs"] if scope else edit["costs"] or draft["costs"],
     }
 
 
@@ -159,6 +164,8 @@ async def planner(state: TripState, runtime: Runtime[Context]) -> dict:
         label = "Fixing what the review found" if redo else "Updating your plan"
         async with step(runtime, f"planner{attempt}", label) as info:
             edited, info.detail = await _edit(state, runtime, redo, info)
+            if redo:  # the traveller asked for the trip, not for the review's corrections
+                edited["reply"] = draft["reply"]
             return {"draft": edited, "attempt": attempt, "writing": False}
 
     parts = split_days(state["stops"])
@@ -216,6 +223,7 @@ def _problems(state: TripState, redo: bool) -> str:
 async def _edit(
     state: TripState, runtime: Runtime[Context], redo: bool, info: Step
 ) -> tuple[dict, str]:
+    scope = state.get("change_days") or []
     draft, whole = state["draft"], [p for part in split_days(state["stops"], 99) for p in part]
     # Places already in the plan are listed there, so only the unused ones need describing.
     used = {i["place_id"] for d in draft["days"] for i in d["items"]}
@@ -228,14 +236,17 @@ async def _edit(
             f"<research>\nPlaces not in the plan yet:{research_text(state, whole, spare, 60)}\n</research>",
             f"<current_plan>\n{_draft_text(draft)}\n</current_plan>",
             "Edit the current plan. Return only the days that change, each one complete, "
-            "including the items you keep.",
+            "including the items you keep."
+            + (f" Change nothing except day {', '.join(map(str, scope))}." if scope else ""),
             _problems(state, redo),
             f"The traveller's words: {state['message']}",
         ],
         3500, info,
+        lambda edit: all(day.items for day in edit.days),
     )  # fmt: skip
-    changed = ", ".join(str(n) for n in sorted(d["day"] for d in edit["days"]))
-    return apply_edit(draft, edit), f"Changed day {changed}" if changed else "Updated costs"
+    merged = apply_edit(draft, edit, scope)
+    changed = [str(new["day"]) for old, new in zip(draft["days"], merged["days"], strict=True) if new != old]
+    return merged, f"Changed day {', '.join(changed)}" if changed else "Updated costs"
 
 
 async def _write(
