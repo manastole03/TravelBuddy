@@ -1,18 +1,18 @@
-# Vercel only builds the static frontend (web/ -> web/dist/).
-# Everything the backend needs lives on Render.
+# Never upload secrets or local builds
+.env
+.env.*
 .venv/
+node_modules/
+web/node_modules/
+web/dist/
 __pycache__/
-*.py[cod]
 .git/
-src/
-app.py
+.claude/
+.pytest_cache/
+.ruff_cache/
+
+# Not needed on Vercel
+tests/
+docs/
 Dockerfile
 docker-compose.yml
-.dockerignore
-pyproject.toml
-uv.lock
-.python-version
-LICENSE
-.claude/
-node_modules/
-tests/

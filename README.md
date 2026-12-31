@@ -1,4 +1,4 @@
-# TravelBrain
+# TravelBuddy
 
 Describe a trip in your own words and get a day-by-day plan on a map. A team of AI agents researches
 real places, weather, routes and hotels, writes the itinerary, checks it, and then answers questions
@@ -17,7 +17,7 @@ Open <http://127.0.0.1:8000>.
 
 ### Without the app in Docker
 
-You need Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node 24.
+You need Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node 24.
 
 ```bash
 docker compose up -d redis postgres
@@ -89,7 +89,7 @@ minute or two, because they wait for the per-minute token limit. On a paid plan,
 ```json
 {
   "mcpServers": {
-    "travelbrain": {
+    "travelbuddy": {
       "command": "uv",
       "args": ["run", "--directory", "/path/to/this/project", "python", "-m", "src.mcp_server"]
     }

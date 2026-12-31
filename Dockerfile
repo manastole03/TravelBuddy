@@ -7,14 +7,14 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM python:3.11-slim-bookworm AS deps
+FROM python:3.12-slim-bookworm AS deps
 COPY --from=ghcr.io/astral-sh/uv:0.9.17 /uv /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project --no-dev
 
-FROM python:3.11-slim-bookworm
+FROM python:3.12-slim-bookworm
 RUN useradd --system --uid 1001 --create-home app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH" PORT=8000 LOG_JSON=true
 WORKDIR /app

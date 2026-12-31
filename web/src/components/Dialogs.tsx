@@ -58,7 +58,7 @@ export function SettingsDialog(props: {
 
   const status =
     config.key_source === "session"
-      ? "Using the key you entered. It is kept in the server's memory for up to 12 hours."
+      ? "Using the key you entered. It is stored encrypted in this browser for 12 hours."
       : config.key_source === "server"
         ? "Using the key set on the server. Enter your own to use it instead."
         : "No key yet. Create a free one at console.groq.com/keys.";

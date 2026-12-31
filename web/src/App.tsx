@@ -115,7 +115,7 @@ export default function App() {
   const plan = readOnly?.plan ?? trip?.plan ?? null;
   const title = plan?.title;
   useEffect(() => {
-    document.title = title ? `${title} | TravelBrain` : "TravelBrain";
+    document.title = title ? `${title} | TravelBuddy` : "TravelBuddy";
   }, [title]);
 
   const begin = useCallback(
@@ -169,9 +169,13 @@ export default function App() {
           if (e instanceof ApiError && e.status === 428) setSettingsOpen(true);
           if (!id || !resume) setDraft((now) => now || message);
         } else if (id) {
-          // Give the server a moment to save what was finished.
-          await new Promise((done) => setTimeout(done, 600));
-          const saved = await api.trip(id).catch(() => null);
+          await api.stop(id).catch(() => null);
+          // The server saves what was finished before it lets go of the trip.
+          let saved: Trip | null = null;
+          for (let tries = 0; tries < 12 && (!saved || saved.running); tries++) {
+            await new Promise((done) => setTimeout(done, 700));
+            saved = await api.trip(id).catch(() => null);
+          }
           if (saved) setTrip((now) => (now && now.id !== id ? now : saved));
         }
       } finally {
@@ -275,7 +279,7 @@ export default function App() {
           <button className="icon" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Menu size={22} />
           </button>
-          <span>TravelBrain</span>
+          <span>TravelBuddy</span>
           {plan && (
             <button className="button" onClick={() => setMapOpen(!mapOpen)}>
               {mapOpen ? <ListChecks size={16} aria-hidden /> : <MapIcon size={16} aria-hidden />}

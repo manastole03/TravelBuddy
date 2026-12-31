@@ -5,7 +5,7 @@ import json
 import logging
 from collections.abc import Callable
 from functools import lru_cache
-from typing import Literal, TypeVar
+from typing import Literal
 
 import groq
 from langchain_core.messages import BaseMessage, SystemMessage
@@ -15,7 +15,6 @@ from pydantic import BaseModel, ValidationError
 from src.core.settings import get_settings
 
 log = logging.getLogger(__name__)
-T = TypeVar("T", bound=BaseModel)
 Tier = Literal["fast", "planner"]
 
 
@@ -83,7 +82,7 @@ def usage_of(message: BaseMessage | None) -> dict[str, int]:
     return {"input": usage.get("input_tokens", 0), "output": usage.get("output_tokens", 0)}
 
 
-async def structured(
+async def structured[T: BaseModel](
     schema: type[T],
     messages: list[BaseMessage],
     *,
@@ -135,7 +134,7 @@ def fit_output(messages: list[BaseMessage], schema: type[BaseModel], wanted: int
     return max(min(wanted, room), 1200)
 
 
-async def _structured(
+async def _structured[T: BaseModel](
     schema: type[T], messages: list[BaseMessage], model: ChatGroq, strict_only: bool = False
 ) -> tuple[T, dict[str, int]]:
     """Strict JSON-schema decoding, then one plain-JSON attempt that is shown the schema."""

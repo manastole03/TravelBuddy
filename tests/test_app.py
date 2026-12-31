@@ -162,3 +162,43 @@ async def test_groq_key_is_not_written_to_checkpoints(client, plan_trip):
     await plan_trip("4 days in Rome")
     stored = str(client.app.state.checkpointer.storage) + str(client.app.state.checkpointer.blobs)
     assert "test-key" not in stored
+
+
+async def test_own_key_lives_in_an_encrypted_cookie_and_skips_the_site_cap(client, plan_trip, monkeypatch):
+    from src.core.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "site_runs_per_day", 1)
+    monkeypatch.setattr(client.app.state.web, "client", httpx.AsyncClient(transport=httpx.ASGITransport(mock_groq.app)))
+    monkeypatch.setattr(get_settings(), "groq_base_url", "http://groq.test")
+    await plan_trip("I need a holiday")
+    blocked = await client.post("/api/runs", json={"message": "I need a holiday"})
+    assert blocked.status_code == 429 and "your own" in blocked.json()["detail"]
+    saved = await client.put("/api/config/key", json={"groq_api_key": "visitor-key-1"})
+    assert saved.json()["key_source"] == "session"
+    assert "visitor-key-1" not in saved.headers["set-cookie"]
+    await plan_trip("I need a holiday")
+    client.cookies.set("travelbrain_key", "tampered")
+    assert (await client.get("/api/config")).json()["key_source"] == "server"
+
+
+async def test_only_one_run_per_trip_and_stop_ends_it(client, plan_trip):
+    trip = await plan_trip("I need a holiday")
+    trips = client.app.state.trips
+    assert await trips.claim(trip["id"], 60)
+    busy = await client.post("/api/runs", json={"message": "hi", "trip_id": trip["id"]})
+    assert busy.status_code == 409
+    assert (await client.delete(f"/api/trips/{trip['id']}")).status_code == 409
+    assert (await client.post(f"/api/trips/{trip['id']}/stop")).status_code == 204
+    assert await trips.stop_requested(trip["id"])
+    await trips.release(trip["id"])
+    assert (await client.get(f"/api/trips/{trip['id']}")).json()["running"] is False
+
+
+def test_vercel_serves_the_same_security_policy():
+    import json
+    from pathlib import Path
+
+    from app import CONTENT_SECURITY_POLICY
+
+    config = json.loads(Path("vercel.json").read_text())
+    assert config["headers"][0]["headers"][0]["value"] == CONTENT_SECURITY_POLICY

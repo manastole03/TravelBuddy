@@ -42,6 +42,7 @@ export const api = {
   trips: () => json<TripSummary[]>("/api/trips"),
   trip: (id: string) => json<Trip>(`/api/trips/${id}`),
   deleteTrip: (id: string) => request(`/api/trips/${id}`, { method: "DELETE" }),
+  stop: (id: string) => request(`/api/trips/${id}/stop`, { method: "POST" }),
   share: (id: string, shared: boolean) =>
     json<{ share_token: string | null }>(`/api/trips/${id}/share`, send("PUT", { shared })),
   shared: (token: string) => json<{ title: string; plan: Plan }>(`/api/shared/${token}`),

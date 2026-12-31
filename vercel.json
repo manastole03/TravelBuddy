@@ -1,19 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd web && npm ci && npm run build",
-  "outputDirectory": "web/dist",
   "framework": null,
+  "regions": [
+    "iad1"
+  ],
+  "installCommand": "cd web && npm ci",
+  "buildCommand": "cd web && npm run build",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{web,tests,docs}/**"
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://travelbrain-api.onrender.com/api/:path*"
+      "source": "/api/(.*)",
+      "destination": "/api/index"
     },
     {
       "source": "/health",
-      "destination": "https://travelbrain-api.onrender.com/health"
+      "destination": "/api/index"
     },
     {
-      "source": "/(t|s|sample)/:path*",
+      "source": "/(t|s)/(.*)",
       "destination": "/index.html"
     },
     {
@@ -23,6 +33,23 @@
   ],
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; img-src 'self' data: blob: https://*.wikimedia.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
@@ -31,6 +58,5 @@
         }
       ]
     }
-  ],
-  "installCommand": "true"
+  ]
 }

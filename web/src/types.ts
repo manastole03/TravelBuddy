@@ -129,6 +129,7 @@ export interface Trip extends Snapshot {
   id: string;
   title: string;
   share_token: string | null;
+  running?: boolean;
 }
 
 export interface TripSummary {

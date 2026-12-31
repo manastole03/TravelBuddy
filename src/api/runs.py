@@ -14,7 +14,8 @@ from src.core.settings import get_settings
 from src.storage.trips import TripStore
 
 log = logging.getLogger(__name__)
-HEARTBEAT_SECONDS = 15
+HEARTBEAT_SECONDS = 14
+POLL_SECONDS = 2
 
 
 def sse(event: dict) -> str:
@@ -24,43 +25,43 @@ def sse(event: dict) -> str:
 class Runner:
     def __init__(self, graph: Any, trips: TripStore):
         self._graph, self._trips = graph, trips
-        self._active: set[str] = set()
 
-    def is_active(self, trip_id: str) -> bool:
-        return trip_id in self._active
-
-    def reserve(self, trip_id: str) -> bool:
+    async def reserve(self, trip_id: str) -> bool:
         """Claim a trip so two tabs can't run it at once. Released when the run ends."""
-        if trip_id in self._active:
-            return False
-        self._active.add(trip_id)
-        return True
-
-    def release(self, trip_id: str) -> None:
-        self._active.discard(trip_id)
+        return await self._trips.claim(trip_id, get_settings().run_timeout_seconds + 30)
 
     async def stream(
         self, trip_id: str, message: str | None, context: Context
     ) -> AsyncIterator[str]:
         """
         Yield server-sent events. `message=None` resumes an interrupted run from
-        its last completed step. Closing the stream cancels the work.
+        its last completed step. Closing the stream cancels the work, and so does
+        a stop request, for hosts that don't tell us when the browser has left.
         """
         queue: asyncio.Queue[dict | None] = asyncio.Queue()
         task = asyncio.create_task(self._run(trip_id, message, context, queue))
+        quiet = 0
         try:
             yield sse({"type": "started", "trip_id": trip_id})
             while True:
                 try:
-                    event = await asyncio.wait_for(queue.get(), HEARTBEAT_SECONDS)
+                    event = await asyncio.wait_for(queue.get(), POLL_SECONDS)
                 except TimeoutError:
-                    yield ": keep-alive\n\n"
+                    if await self._trips.stop_requested(trip_id):
+                        return
+                    quiet += POLL_SECONDS
+                    if quiet >= HEARTBEAT_SECONDS:
+                        quiet = 0
+                        yield ": keep-alive\n\n"
                     continue
                 if event is None:
                     return
                 yield sse(event)
         finally:
-            task.cancel()
+            if not task.done():
+                task.cancel()
+                # Wait for the save: a serverless host may freeze as soon as we return.
+                await asyncio.shield(asyncio.wait({task}, timeout=10))
 
     async def _run(self, trip_id, message, context, queue) -> None:
         config = {"configurable": {"thread_id": trip_id}, "recursion_limit": 50}
@@ -109,7 +110,7 @@ class Runner:
                  "code": "storage", "retryable": True}
             )  # fmt: skip
         finally:
-            self.release(trip_id)
+            await self._trips.release(trip_id)
             queue.put_nowait(None)
 
     async def _save(self, trip_id: str, config: dict, failure: AgentError | None) -> dict:

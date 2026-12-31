@@ -20,7 +20,7 @@ export function Sidebar(props: Props) {
     <nav className="sidebar" data-open={props.open} aria-label="Your trips">
       <div className="brand">
         <img src="/favicon.svg" width={28} height={28} alt="" />
-        TravelBrain
+        TravelBuddy
         <button className="icon only-small" onClick={props.onClose} aria-label="Close menu">
           <X size={20} />
         </button>

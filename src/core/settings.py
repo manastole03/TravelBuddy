@@ -30,12 +30,19 @@ class Settings(BaseSettings):
     database_url: str | None = None
     redis_url: str | None = None
     cache_enabled: bool = True
+    database_pool_size: int = 10
+    auto_migrate: bool = True
+    # Encrypts the Groq key a visitor saves in their browser. Set it to any long random text so
+    # those keys survive restarts and work across several servers.
+    session_secret: SecretStr | None = None
 
     # Guard rails
     max_trip_days: int = 14
     max_message_chars: int = 2000
     runs_per_window: int = 20
     rate_window_seconds: int = 600
+    # Most runs per day, across all visitors, on the server's own Groq key. 0 means no cap.
+    site_runs_per_day: int = 0
     run_timeout_seconds: int = 420
 
     # Server

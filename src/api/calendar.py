@@ -21,7 +21,7 @@ def _fold(line: str) -> str:
 
 
 def to_ics(trip_id: str, plan: dict) -> str:
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TravelBrain//EN", "CALSCALE:GREGORIAN"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TravelBuddy//EN", "CALSCALE:GREGORIAN"]
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     for day in plan["days"]:
         try:

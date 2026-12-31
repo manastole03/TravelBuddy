@@ -12,17 +12,15 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from psycopg.rows import dict_row
-from psycopg_pool import AsyncConnectionPool
 
 from src.agents.graph import build_graph
 from src.api.routes import router
 from src.api.runs import Runner
-from src.api.sessions import KeyStore
-from src.core.cache import Cache
+from src.core.cache import Cache, PostgresStore, RedisStore
 from src.core.logging import configure_logging, request_id
 from src.core.settings import get_settings
 from src.services.http import Web, make_client
+from src.storage.setup import create_tables, make_pool
 from src.storage.trips import MemoryTrips, PostgresTrips
 
 log = logging.getLogger("travelbrain")
@@ -46,32 +44,27 @@ CONTENT_SECURITY_POLICY = "; ".join(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    cache = Cache(settings.redis_url if settings.cache_enabled else None)
     client = make_client()
-    pool = None
+    pool = store = None
     if dsn := settings.database_dsn:
-        pool = AsyncConnectionPool(
-            dsn,
-            min_size=1,
-            max_size=10,
-            open=False,
-            check=AsyncConnectionPool.check_connection,
-            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
-        )
+        pool = make_pool(dsn)
         await pool.open(wait=True, timeout=20)
+        if settings.auto_migrate:
+            await create_tables(pool)
         checkpointer, trips = AsyncPostgresSaver(pool), PostgresTrips(pool)
-        await checkpointer.setup()
-        await trips.setup()
+        store = PostgresStore(pool)
     else:
         log.warning("DATABASE_URL is not set: trips will be lost when the server restarts")
         checkpointer, trips = InMemorySaver(), MemoryTrips()
+    if settings.redis_url:
+        store = RedisStore(settings.redis_url)
+    cache = Cache(store if settings.cache_enabled else None)
 
     app.state.web = Web(client, cache)
     app.state.checkpointer, app.state.trips, app.state.pool = checkpointer, trips, pool
     app.state.persistent = pool is not None
-    app.state.keys = KeyStore()
     app.state.runner = Runner(build_graph(checkpointer), trips)
-    log.info("Ready (database=%s, redis=%s)", bool(pool), await cache.ping())
+    log.info("Ready (database=%s, cache=%s)", bool(pool), await cache.ping())
     try:
         yield
     finally:
@@ -84,7 +77,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
-    app = FastAPI(title="TravelBrain", version="2.0.0", lifespan=lifespan)
+    app = FastAPI(title="TravelBuddy", version="2.0.0", lifespan=lifespan)
 
     if settings.cors_origin_list:
         app.add_middleware(

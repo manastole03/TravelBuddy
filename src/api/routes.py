@@ -9,9 +9,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from src.agents.state import Context
+from src.api import sessions
 from src.api.calendar import to_ics
 from src.api.sessions import client_ip, owner_of
 from src.core.settings import get_settings
+from src.storage.trips import is_running
 
 router = APIRouter(prefix="/api")
 Owner = Annotated[str, Depends(owner_of)]
@@ -37,9 +39,8 @@ def _secret(value) -> str | None:
     return value.get_secret_value() if value else None
 
 
-def _config(request: Request, owner: str) -> dict:
+def _config(request: Request, own_key: bool) -> dict:
     settings = get_settings()
-    own_key = request.app.state.keys.get(owner)
     source = "session" if own_key else "server" if settings.groq_api_key else None
     return {
         "ready": source is not None,
@@ -68,6 +69,7 @@ def _view(row: dict) -> dict:
         "title": row["title"],
         "share_token": row["share_token"],
         "updated_at": row["updated_at"],
+        "running": is_running(row),
         "plan": None,
         "messages": [],
         "resumable": False,
@@ -87,11 +89,11 @@ async def _owned_trip(request: Request, trip_id: str, owner: str) -> dict:
 
 @router.get("/config")
 async def read_config(request: Request, owner: Owner):
-    return _config(request, owner)
+    return _config(request, sessions.read_key(request) is not None)
 
 
 @router.put("/config/key")
-async def save_key(request: Request, body: KeyRequest, owner: Owner):
+async def save_key(request: Request, response: Response, body: KeyRequest, owner: Owner):
     await _limit(request, owner, "key", 10)
     key = body.groq_api_key.strip()
     base = get_settings().groq_base_url or "https://api.groq.com"
@@ -105,14 +107,14 @@ async def save_key(request: Request, body: KeyRequest, owner: Owner):
         raise HTTPException(422, "Groq rejected this key.")
     if reply.is_error:
         raise HTTPException(502, "Groq couldn't check the key right now. Try again.")
-    request.app.state.keys.set(owner, key)
-    return _config(request, owner)
+    sessions.save_key(response, key)
+    return _config(request, True)
 
 
 @router.delete("/config/key")
-async def forget_key(request: Request, owner: Owner):
-    request.app.state.keys.clear(owner)
-    return _config(request, owner)
+async def forget_key(request: Request, response: Response, owner: Owner):
+    sessions.forget_key(response)
+    return _config(request, False)
 
 
 # ---- runs
@@ -128,7 +130,8 @@ async def run(request: Request, response: Response, body: RunRequest, owner: Own
         raise HTTPException(422, f"Keep it under {settings.max_message_chars} characters.")
     if body.resume and not body.trip_id:
         raise HTTPException(422, "Nothing to resume.")
-    api_key = state.keys.get(owner) or _secret(settings.groq_api_key)
+    own_key = sessions.read_key(request)
+    api_key = own_key or _secret(settings.groq_api_key)
     if not api_key:
         raise HTTPException(428, "Add a Groq API key in Settings to start planning.")
 
@@ -138,10 +141,15 @@ async def run(request: Request, response: Response, body: RunRequest, owner: Own
         if body.resume and not trip["snapshot"].get("resumable"):
             raise HTTPException(409, "There is nothing left to resume. Send a new message.")
     await _limit(request, owner, "run", settings.runs_per_window)
+    cap = settings.site_runs_per_day
+    if cap and not own_key and not await state.web.cache.allow("site", cap, 86400):
+        raise HTTPException(
+            429, "Today's free trips are used up. Add your own free Groq key in Settings, or come back tomorrow."
+        )
     if not trip_id:
         trip_id = uuid.uuid4().hex
         await state.trips.create(trip_id, owner, message[:80])
-    if not state.runner.reserve(trip_id):
+    if not await state.runner.reserve(trip_id):
         raise HTTPException(409, "This trip is already being worked on.")
 
     context = Context(
@@ -176,11 +184,16 @@ async def read_trip(request: Request, trip_id: str, owner: Owner):
 
 @router.delete("/trips/{trip_id}", status_code=204)
 async def delete_trip(request: Request, trip_id: str, owner: Owner):
-    if request.app.state.runner.is_active(trip_id):
+    if is_running(await _owned_trip(request, trip_id, owner)):
         raise HTTPException(409, "Stop the current run before deleting this trip.")
-    if not await request.app.state.trips.delete(trip_id, owner):
-        raise HTTPException(404, "That trip doesn't exist.")
+    await request.app.state.trips.delete(trip_id, owner)
     await request.app.state.checkpointer.adelete_thread(trip_id)
+
+
+@router.post("/trips/{trip_id}/stop", status_code=204)
+async def stop_trip(request: Request, trip_id: str, owner: Owner):
+    if not await request.app.state.trips.request_stop(trip_id, owner):
+        raise HTTPException(404, "That trip doesn't exist.")
 
 
 @router.put("/trips/{trip_id}/share")

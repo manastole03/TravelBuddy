@@ -1,5 +1,5 @@
 """
-TravelBrain's lookups as an MCP server, for Claude, Cursor and other MCP clients.
+TravelBuddy's lookups as an MCP server, for Claude, Cursor and other MCP clients.
 
 Run with:  uv run python -m src.mcp_server
 """
@@ -8,12 +8,12 @@ from datetime import date
 
 from mcp.server.fastmcp import FastMCP
 
-from src.core.cache import Cache
+from src.core.cache import Cache, RedisStore
 from src.core.settings import get_settings
 from src.services import toolbox
 from src.services.http import Web, make_client
 
-mcp = FastMCP("TravelBrain")
+mcp = FastMCP("TravelBuddy")
 _web: Web | None = None
 
 
@@ -21,7 +21,7 @@ def _shared() -> Web:
     global _web
     if _web is None:
         settings = get_settings()
-        _web = Web(make_client(), Cache(settings.redis_url if settings.cache_enabled else None))
+        _web = Web(make_client(), Cache(RedisStore(settings.redis_url) if settings.redis_url else None))
     return _web
 
 

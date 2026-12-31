@@ -2,7 +2,7 @@
 
 import copy
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from psycopg.rows import dict_row
@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS trips (
     updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS trips_owner_updated ON trips (owner, updated_at DESC);
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS running_until timestamptz;
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS stop_requested boolean NOT NULL DEFAULT false;
 """
 
 
@@ -32,14 +34,16 @@ class TripStore(Protocol):
     async def set_shared(self, id: str, owner: str, shared: bool) -> str | None: ...
     async def by_token(self, token: str) -> dict | None: ...
 
+    # One run per trip, across every server. A claim lapses by itself if its server dies.
+    async def claim(self, id: str, seconds: int) -> bool: ...
+    async def release(self, id: str) -> None: ...
+    async def request_stop(self, id: str, owner: str) -> bool: ...
+    async def stop_requested(self, id: str) -> bool: ...
+
 
 class PostgresTrips:
     def __init__(self, pool: AsyncConnectionPool):
         self._pool = pool
-
-    async def setup(self) -> None:
-        for statement in filter(str.strip, SCHEMA.split(";")):
-            await self._run(statement)
 
     async def _run(self, sql: str, args: tuple | None = None, fetch: str | None = None) -> Any:
         async with self._pool.connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
@@ -85,6 +89,33 @@ class PostgresTrips:
     async def by_token(self, token):
         return await self._run("SELECT * FROM trips WHERE share_token = %s", (token,), "one")
 
+    async def claim(self, id, seconds):
+        return bool(
+            await self._run(
+                """UPDATE trips SET running_until = now() + make_interval(secs => %s), stop_requested = false
+                   WHERE id = %s AND (running_until IS NULL OR running_until < now())""",
+                (seconds, id),
+            )
+        )
+
+    async def release(self, id):
+        await self._run("UPDATE trips SET running_until = NULL WHERE id = %s", (id,))
+
+    async def request_stop(self, id, owner):
+        return bool(
+            await self._run(
+                "UPDATE trips SET stop_requested = true WHERE id = %s AND owner = %s", (id, owner)
+            )
+        )
+
+    async def stop_requested(self, id):
+        row = await self._run("SELECT stop_requested FROM trips WHERE id = %s", (id,), "one")
+        return bool(row and row["stop_requested"])
+
+
+def is_running(row: dict) -> bool:
+    return row["running_until"] is not None and row["running_until"] > datetime.now(UTC)
+
 
 class MemoryTrips:
     """Used when DATABASE_URL is not set. Trips last until the server restarts."""
@@ -100,7 +131,7 @@ class MemoryTrips:
         now = datetime.now(UTC)
         self._rows[id] = {
             "id": id, "owner": owner, "title": title, "snapshot": {}, "share_token": None,
-            "created_at": now, "updated_at": now,
+            "created_at": now, "updated_at": now, "running_until": None, "stop_requested": False,
         }  # fmt: skip
 
     async def save(self, id, title, snapshot):
@@ -137,3 +168,23 @@ class MemoryTrips:
 
     async def by_token(self, token):
         return next((r for r in self._rows.values() if r["share_token"] == token), None)
+
+    async def claim(self, id, seconds):
+        row = self._rows.get(id)
+        if not row or is_running(row):
+            return False
+        row.update(running_until=datetime.now(UTC) + timedelta(seconds=seconds), stop_requested=False)
+        return True
+
+    async def release(self, id):
+        if row := self._rows.get(id):
+            row["running_until"] = None
+
+    async def request_stop(self, id, owner):
+        row = self._owned(id, owner)
+        if row:
+            row["stop_requested"] = True
+        return row is not None
+
+    async def stop_requested(self, id):
+        return bool(self._rows.get(id, {}).get("stop_requested"))
